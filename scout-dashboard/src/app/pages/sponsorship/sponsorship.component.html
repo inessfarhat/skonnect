@@ -1,0 +1,194 @@
+<div class="page-banner">
+  <div>
+    <div class="page-banner-title">Sponsorship</div>
+    <div class="page-banner-sub">Real sponsor data · contribution analysis · SHAP/MILP optimization</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="badge" [ngClass]="health?.status === 'ok' ? 'badge-green' : 'badge-amber'">
+      ● {{ health?.status === 'ok' ? 'API Online' : 'Checking…' }}
+    </span>
+    <button (click)="loadDashboard()"
+            style="padding:6px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;font-weight:600;cursor:pointer;color:var(--text-mid)">
+      ↻ Refresh
+    </button>
+    <button (click)="downloadReport()"
+            style="padding:6px 14px;border:none;border-radius:8px;background:var(--crimson);color:#fff;font-size:12px;font-weight:600;cursor:pointer">
+      ↓ Report
+    </button>
+  </div>
+</div>
+
+<!-- Loading -->
+<div *ngIf="loading" style="padding:48px;text-align:center;color:var(--text-light)">
+  <div style="font-size:14px">Loading sponsoring data…</div>
+  <div style="font-size:11px;margin-top:4px">GET /api/sponsoring/data</div>
+</div>
+
+<!-- Error -->
+<div *ngIf="!loading && error"
+     style="padding:20px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:10px;margin-bottom:20px">
+  <div style="font-size:14px;font-weight:700;color:var(--crimson)">⚠ Sponsoring API unreachable (port 8004)</div>
+  <div style="font-size:13px;color:var(--text-mid);margin-top:6px">{{ error }}</div>
+</div>
+
+<ng-container *ngIf="!loading && !error && dashboard">
+
+  <!-- KPIs -->
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card">
+      <div class="stat-label">Active Sponsors</div>
+      <div class="stat-value">{{ dashboard.activeSponsors }}</div>
+      <div class="stat-delta up">of {{ dashboard.totalSponsors }} total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Contributions</div>
+      <div class="stat-value" style="font-size:20px">{{ formatCurrency(dashboard.totalContributions) }}</div>
+      <div class="stat-delta up">{{ dashboard.currency }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Contribution Types</div>
+      <div class="stat-value">{{ contributionTypeKeys.length }}</div>
+      <div class="stat-delta up">Distinct categories</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Contribution Natures</div>
+      <div class="stat-value">{{ contributionNatureKeys.length }}</div>
+      <div class="stat-delta up">Types</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:24px">
+
+    <!-- Contribution types breakdown -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">Contribution Types</div>
+      <div *ngIf="contributionTypeKeys.length === 0"
+           style="font-size:13px;color:var(--text-light)">No data available.</div>
+      <div *ngFor="let key of contributionTypeKeys" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="font-size:13px;font-weight:600;color:var(--text-dark)">{{ key }}</span>
+          <span style="font-size:12px;color:var(--text-mid)">
+            {{ dashboard.contributionTypes[key].count }} contracts ·
+            {{ formatPercent(dashboard.contributionTypes[key].total, dashboard.totalContributions) }}
+          </span>
+        </div>
+        <div style="height:7px;background:var(--light-gray);border-radius:4px;overflow:hidden">
+          <div [style.width]="formatPercent(dashboard.contributionTypes[key].total, dashboard.totalContributions)"
+               style="height:100%;background:var(--crimson);border-radius:4px;opacity:0.8"></div>
+        </div>
+        <div style="font-size:11px;color:var(--text-light);margin-top:2px">
+          {{ formatCurrency(dashboard.contributionTypes[key].total) }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Trend chart -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">Contribution Trend</div>
+      <div *ngIf="dashboard.trend.length === 0"
+           style="font-size:13px;color:var(--text-light)">No trend data available.</div>
+      <div *ngIf="dashboard.trend.length > 0">
+        <!-- Bar chart -->
+        <div style="display:flex;gap:6px;align-items:flex-end;height:100px;margin-bottom:12px">
+          <div *ngFor="let point of dashboard.trend"
+               style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+            <div style="font-size:9px;color:var(--text-light);white-space:nowrap">
+              {{ formatCurrency(point.total) | slice:0:8 }}
+            </div>
+            <div [style.height.px]="maxTrend > 0 ? (point.total / maxTrend * 80) : 4"
+                 style="width:100%;background:var(--crimson);border-radius:3px 3px 0 0;min-height:4px;opacity:0.75"></div>
+            <div style="font-size:9px;color:var(--text-light);white-space:nowrap;overflow:hidden;max-width:50px;text-overflow:ellipsis">
+              {{ point.period }}
+            </div>
+          </div>
+        </div>
+        <!-- Table -->
+        <div *ngFor="let point of dashboard.trend"
+             style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:12px;color:var(--text-mid)">{{ point.period }}</span>
+          <span style="font-size:12px;font-weight:700;color:var(--text-dark)">{{ formatCurrency(point.total) }}</span>
+          <span style="font-size:12px;color:var(--text-light)">{{ formatPercent(point.total, dashboard.totalContributions) }}</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Contribution natures -->
+  <div *ngIf="contributionNatureKeys.length > 0" class="card" style="margin-bottom:24px">
+    <div class="card-title" style="margin-bottom:16px">Contribution Natures</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div *ngFor="let key of contributionNatureKeys"
+           style="padding:12px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);min-width:140px">
+        <div style="font-size:13px;font-weight:700;color:var(--text-dark);margin-bottom:4px">{{ key }}</div>
+        <div style="font-size:12px;color:var(--text-mid)">{{ dashboard.contributionNatures[key].count }} entries</div>
+        <div style="font-size:14px;font-weight:700;color:var(--crimson);margin-top:4px">
+          {{ formatCurrency(dashboard.contributionNatures[key].total) }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sponsors table -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+      <div class="card-title" style="margin:0">Sponsors ({{ filteredSponsors.length }})</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input [(ngModel)]="searchQuery" placeholder="Search by name or industry…"
+               style="padding:7px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none;width:220px"/>
+        <button (click)="downloadReport()"
+                style="padding:7px 14px;border:1px solid var(--border);border-radius:7px;background:transparent;font-size:12px;font-weight:600;cursor:pointer;color:var(--text-mid)">
+          ↓ Export
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="filteredSponsors.length === 0"
+         style="padding:24px;text-align:center;color:var(--text-light);font-size:13px">
+      No sponsors match your search.
+    </div>
+
+    <div *ngIf="filteredSponsors.length > 0" style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border)">
+            <th (click)="sort('sponsor_code')" style="text-align:left;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em;cursor:pointer">
+              Code {{ sortIcon('sponsor_code') }}
+            </th>
+            <th (click)="sort('name')" style="text-align:left;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em;cursor:pointer">
+              Name {{ sortIcon('name') }}
+            </th>
+            <th style="text-align:left;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Industry</th>
+            <th (click)="sort('nb_transactions')" style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em;cursor:pointer">
+              Tx {{ sortIcon('nb_transactions') }}
+            </th>
+            <th (click)="sort('avg_contribution')" style="text-align:right;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em;cursor:pointer">
+              Avg {{ sortIcon('avg_contribution') }}
+            </th>
+            <th (click)="sort('contributionAmount')" style="text-align:right;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em;cursor:pointer">
+              Total {{ sortIcon('contributionAmount') }}
+            </th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Activities</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of filteredSponsors; trackBy: trackById"
+              style="border-bottom:1px solid var(--border)">
+            <td style="padding:9px 6px;color:var(--text-light);font-family:'JetBrains Mono',monospace;font-size:11px">{{ s.sponsor_code }}</td>
+            <td style="padding:9px 6px;color:var(--text-dark);font-weight:600">{{ s.name }}</td>
+            <td style="padding:9px 6px;color:var(--text-mid)">{{ s.industry }}</td>
+            <td style="padding:9px 6px;text-align:center;color:var(--text-mid)">{{ s.nb_transactions }}</td>
+            <td style="padding:9px 6px;text-align:right;color:var(--text-mid)">{{ formatCurrency(s.avg_contribution) }}</td>
+            <td style="padding:9px 6px;text-align:right;font-weight:700;color:var(--text-dark)">{{ formatCurrency(s.contributionAmount) }}</td>
+            <td style="padding:9px 6px;text-align:center;color:var(--text-mid)">{{ s.nb_activities }}</td>
+            <td style="padding:9px 6px;text-align:center">
+              <span class="badge" [ngClass]="classificationClass(s.partnershipStatus)">{{ s.partnershipStatus }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</ng-container>

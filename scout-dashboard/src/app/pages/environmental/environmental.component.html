@@ -1,0 +1,182 @@
+<div class="page-banner">
+  <div>
+    <div class="page-banner-title">Environmental Monitor</div>
+    <div class="page-banner-sub">AI pollution zone analysis · KMeans clustering · SDG recommendations</div>
+  </div>
+  <span class="badge badge-green">● Live — port 8002</span>
+</div>
+
+<!-- Loading -->
+<div *ngIf="loading" style="padding:48px;text-align:center;color:var(--text-light)">
+  <div style="font-size:14px">Loading environmental data…</div>
+  <div style="font-size:11px;margin-top:4px">GET /api/environment/data</div>
+</div>
+
+<!-- Error -->
+<div *ngIf="!loading && error"
+     style="padding:20px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:10px;margin-bottom:20px">
+  <div style="font-size:14px;font-weight:700;color:var(--crimson)">⚠ Environment API unreachable</div>
+  <div style="font-size:13px;color:var(--text-mid);margin-top:6px">{{ error }}</div>
+</div>
+
+<ng-container *ngIf="!loading && !error && envData">
+
+  <!-- KPIs -->
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card">
+      <div class="stat-label">Air Quality Index</div>
+      <div class="stat-value" [style.color]="aqiColor(envData.airQualityIndex)">{{ envData.airQualityIndex }}</div>
+      <div class="stat-delta" [ngClass]="envData.airQualityIndex < 75 ? 'up' : 'down'">{{ aqiLabel(envData.airQualityIndex) }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Water Quality</div>
+      <div class="stat-value" style="font-size:18px;text-transform:capitalize">{{ envData.waterQualityStatus }}</div>
+      <div class="stat-delta up">Status</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Noise Level</div>
+      <div class="stat-value">{{ envData.noiseLevel }} dB</div>
+      <div class="stat-delta" [ngClass]="envData.noiseLevel < 60 ? 'up' : 'down'">
+        {{ envData.noiseLevel < 60 ? 'Normal' : 'Elevated' }}
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Temperature</div>
+      <div class="stat-value">{{ envData.temperature }}°C</div>
+      <div class="stat-delta up">Current</div>
+    </div>
+  </div>
+
+  <!-- Model metrics (from MLflow) -->
+  <div *ngIf="envData.accuracy" class="card" style="margin-bottom:20px">
+    <div class="card-title" style="margin-bottom:12px">ML Model Metrics (from MLflow)</div>
+    <div style="display:flex;gap:24px">
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light)">Accuracy</div>
+        <div style="font-size:22px;font-weight:800;color:var(--text-dark)">{{ (envData.accuracy! * 100).toFixed(1) }}%</div>
+      </div>
+      <div *ngIf="envData.cv_mean">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light)">CV Mean</div>
+        <div style="font-size:22px;font-weight:800;color:var(--text-dark)">{{ (envData.cv_mean! * 100).toFixed(1) }}%</div>
+      </div>
+      <div *ngIf="envData.silhouette_score">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light)">Silhouette</div>
+        <div style="font-size:22px;font-weight:800;color:var(--text-dark)">{{ envData.silhouette_score!.toFixed(3) }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AQI Trend -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title" style="margin-bottom:16px">AQI Trend</div>
+    <div style="display:flex;gap:10px;align-items:flex-end;height:90px">
+      <div *ngFor="let t of envData.trend" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+        <div style="font-size:10px;color:var(--text-light)">{{ t.aqi }}</div>
+        <div [style.height.px]="barHeight(t.aqi)"
+             [style.background]="aqiColor(t.aqi)"
+             style="width:100%;border-radius:3px 3px 0 0;min-height:4px;opacity:0.75"></div>
+        <div style="font-size:9px;color:var(--text-light);white-space:nowrap">{{ t.date | slice:5 }}</div>
+      </div>
+    </div>
+  </div>
+
+</ng-container>
+
+<!-- Zone Predictor — always visible -->
+<div class="grid-2">
+
+  <div class="card">
+    <div class="card-title" style="margin-bottom:4px">Zone Pollution Predictor</div>
+    <div style="font-size:12px;color:var(--text-light);margin-bottom:16px">POST /api/environment/predict</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+      <div>
+        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:5px">Pollution Score</label>
+        <input type="number" [(ngModel)]="zone.Pollution_Score" min="0" max="100"
+               style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none;box-sizing:border-box"/>
+      </div>
+      <div>
+        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:5px">Measured Value</label>
+        <input type="number" [(ngModel)]="zone.Valeur_Mesuree"
+               style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none;box-sizing:border-box"/>
+      </div>
+      <div>
+        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:5px">Impact Radius (km)</label>
+        <input type="number" [(ngModel)]="zone.Rayon_Impact_km" min="0"
+               style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none;box-sizing:border-box"/>
+      </div>
+      <div>
+        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:5px">Days Since Measure</label>
+        <input type="number" [(ngModel)]="zone.jours_depuis_mesure" min="0"
+               style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none;box-sizing:border-box"/>
+      </div>
+      <div>
+        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:5px">Risk Level</label>
+        <select [(ngModel)]="zone.Niveau_Risque"
+                style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none">
+          <option *ngFor="let n of NIVEAUX" [value]="n">{{ n }}</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:5px">Pollution Type</label>
+        <select [(ngModel)]="zone.Type_Pollution"
+                style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none">
+          <option *ngFor="let t of TYPES" [value]="t">{{ t }}</option>
+        </select>
+      </div>
+    </div>
+
+    <button (click)="predictZone()" [disabled]="predicting"
+            style="width:100%;padding:10px;background:var(--crimson);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s"
+            [style.opacity]="predicting ? '0.45' : '1'">
+      {{ predicting ? 'Analyzing…' : 'Analyze Zone' }}
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="margin-bottom:16px">Prediction Result</div>
+
+    <div *ngIf="predError"
+         style="padding:12px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px;margin-bottom:12px">
+      <div style="font-size:12px;font-weight:600;color:var(--crimson)">⚠ Prediction failed</div>
+      <div style="font-size:11px;color:var(--text-mid);margin-top:4px">{{ predError }}</div>
+    </div>
+
+    <div *ngIf="!zonePrediction && !predError"
+         style="padding:24px;text-align:center;color:var(--text-light);font-size:13px">
+      Submit a zone to see AI predictions here.
+    </div>
+
+    <div *ngIf="zonePrediction">
+      <div style="padding:14px;background:var(--surface-2);border-left:3px solid var(--crimson);border-radius:0 8px 8px 0;margin-bottom:14px">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-light);margin-bottom:4px">Recommendation</div>
+        <div style="font-size:14px;font-weight:700;color:var(--text-dark)">{{ zonePrediction.recommandation }}</div>
+        <div style="margin-top:8px">
+          <span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff"
+                [style.background]="urgenceColor(zonePrediction.urgence)">
+            Urgency: {{ zonePrediction.urgence }}
+          </span>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div style="padding:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:4px">KMeans Cluster</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text-dark)">{{ zonePrediction.predictions.kmeans.label }}</div>
+          <div style="font-size:11px;color:var(--text-mid);margin-top:2px">Score: {{ zonePrediction.predictions.kmeans.priorite_score }}</div>
+        </div>
+        <div style="padding:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:4px">Random Forest</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text-dark)">{{ zonePrediction.predictions.random_forest.niveau_risque }}</div>
+          <div style="font-size:11px;color:var(--text-mid);margin-top:2px">{{ zonePrediction.predictions.random_forest.confidence }}</div>
+        </div>
+      </div>
+
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:8px">Relevant SDGs</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <span *ngFor="let sdg of zonePrediction.sdgs" class="badge badge-blue">{{ sdg }}</span>
+      </div>
+    </div>
+  </div>
+
+</div>

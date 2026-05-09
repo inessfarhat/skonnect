@@ -1,0 +1,142 @@
+<div class="page-banner">
+  <div>
+    <div class="page-banner-title">Emergency Safety</div>
+    <div class="page-banner-sub">XGBoost urgency detection · NLP chatbot · real-time alerts</div>
+  </div>
+  <span class="badge" [ngClass]="health?.status === 'ok' ? 'badge-green' : healthError ? 'badge-red' : 'badge-amber'">
+    ● {{ health?.status === 'ok' ? 'System Online' : healthError ? 'Offline' : 'Checking…' }}
+  </span>
+</div>
+
+<!-- Health error -->
+<div *ngIf="healthError"
+     style="padding:14px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px;margin-bottom:20px">
+  <div style="font-size:13px;font-weight:600;color:var(--crimson)">⚠ Emergency API unreachable (port 8006)</div>
+  <div style="font-size:12px;color:var(--text-mid);margin-top:4px">{{ healthError }}</div>
+</div>
+
+<div class="grid-2">
+
+  <!-- Left: Status + Alerts + Protocols -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    <!-- System status -->
+    <div class="card" *ngIf="health">
+      <div class="card-title" style="margin-bottom:12px">System Status</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--surface-2);border-radius:8px;border:1px solid var(--border)">
+          <span style="font-size:13px;font-weight:600;color:var(--text-dark)">Emergency API</span>
+          <span class="badge" [ngClass]="health.status === 'ok' ? 'badge-green' : 'badge-red'">{{ health.status }}</span>
+        </div>
+        <div *ngIf="health['xgboost_loaded'] !== undefined"
+             style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--surface-2);border-radius:8px;border:1px solid var(--border)">
+          <span style="font-size:13px;color:var(--text-mid)">XGBoost Model</span>
+          <span class="badge" [ngClass]="health['xgboost_loaded'] ? 'badge-green' : 'badge-red'">
+            {{ health['xgboost_loaded'] ? 'Loaded' : 'Not loaded' }}
+          </span>
+        </div>
+        <div *ngIf="health['nlp_local_loaded'] !== undefined"
+             style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--surface-2);border-radius:8px;border:1px solid var(--border)">
+          <span style="font-size:13px;color:var(--text-mid)">NLP Model</span>
+          <span class="badge" [ngClass]="health['nlp_local_loaded'] ? 'badge-green' : 'badge-amber'">
+            {{ health['nlp_local_loaded'] ? 'Loaded' : 'Keyword fallback' }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active alerts -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="card-title" style="margin:0">Active Alerts</div>
+        <span class="badge" [ngClass]="alerts.length > 0 ? 'badge-red' : 'badge-green'">
+          {{ alerts.length }} alert{{ alerts.length !== 1 ? 's' : '' }}
+        </span>
+      </div>
+
+      <div *ngIf="alertsError"
+           style="font-size:12px;color:var(--crimson);padding:8px 0">⚠ {{ alertsError }}</div>
+
+      <div *ngIf="!alertsError && alerts.length === 0"
+           style="font-size:13px;color:var(--text-light);padding:8px 0">No active alerts.</div>
+
+      <div *ngFor="let a of alerts"
+           style="padding:10px 12px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px;margin-bottom:8px">
+        <div style="font-size:12px;font-weight:700;color:var(--crimson);text-transform:uppercase">{{ a.alert_type }}</div>
+        <div style="font-size:11px;color:var(--text-mid);margin-top:2px">Confidence: {{ (a.confidence * 100).toFixed(0) }}%</div>
+      </div>
+    </div>
+
+    <!-- Protocols -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px">Emergency Protocols</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="padding:10px 12px;border-left:3px solid var(--crimson);background:var(--surface-2);border-radius:0 8px 8px 0">
+          <div style="font-size:11px;font-weight:700;color:var(--crimson);text-transform:uppercase">Fire / Smoke</div>
+          <div style="font-size:12px;color:var(--text-mid);margin-top:2px">Evacuate immediately. Call 198. Do not use elevators.</div>
+        </div>
+        <div style="padding:10px 12px;border-left:3px solid var(--amber);background:var(--surface-2);border-radius:0 8px 8px 0">
+          <div style="font-size:11px;font-weight:700;color:var(--amber);text-transform:uppercase">Medical Emergency</div>
+          <div style="font-size:12px;color:var(--text-mid);margin-top:2px">Call SAMU 190. Apply first aid. Do not move injured person.</div>
+        </div>
+        <div style="padding:10px 12px;border-left:3px solid var(--blue);background:var(--surface-2);border-radius:0 8px 8px 0">
+          <div style="font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase">Missing Scout</div>
+          <div style="font-size:12px;color:var(--text-mid);margin-top:2px">Alert unit leader. Initiate search protocol. Call 197.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right: AI Chatbot -->
+  <div class="card" style="display:flex;flex-direction:column;min-height:500px">
+    <div class="card-title" style="margin-bottom:4px">Safety AI Chatbot</div>
+    <div style="font-size:12px;color:var(--text-light);margin-bottom:16px">POST /api/emergency/chat — XGBoost + NLP</div>
+
+    <!-- Chat history -->
+    <div style="flex:1;overflow-y:auto;max-height:380px;display:flex;flex-direction:column;gap:10px;margin-bottom:16px;padding-right:4px">
+      <div *ngFor="let msg of chatHistory"
+           [style.align-self]="msg.role === 'user' ? 'flex-end' : 'flex-start'"
+           style="max-width:85%">
+        <div [style.background]="msg.role === 'user' ? 'var(--crimson)' : 'var(--surface-2)'"
+             [style.color]="msg.role === 'user' ? '#fff' : 'var(--text-dark)'"
+             [style.border]="msg.role === 'bot' ? '1px solid var(--border)' : 'none'"
+             style="padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.55;white-space:pre-wrap">
+          {{ msg.text }}
+        </div>
+        <div *ngIf="msg.urgency"
+             style="margin-top:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;display:inline-block;color:#fff"
+             [style.background]="urgencyColor(msg.urgency)">
+          {{ msg.urgency }}
+        </div>
+        <div style="font-size:10px;color:var(--text-light);margin-top:2px"
+             [style.text-align]="msg.role === 'user' ? 'right' : 'left'">
+          {{ msg.role === 'user' ? 'You' : 'Safety AI' }}
+        </div>
+      </div>
+      <div *ngIf="sending"
+           style="align-self:flex-start;padding:10px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;font-size:13px;color:var(--text-light)">
+        Analyzing…
+      </div>
+    </div>
+
+    <!-- Chat error -->
+    <div *ngIf="chatError"
+         style="padding:10px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px;margin-bottom:10px;font-size:12px;color:var(--crimson)">
+      ⚠ {{ chatError }}
+    </div>
+
+    <!-- Input -->
+    <div style="display:flex;gap:8px">
+      <input [(ngModel)]="chatMessage" (keydown)="onKeydown($event)"
+             placeholder="Describe the situation… (e.g. Un scout a chuté)"
+             style="flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none"/>
+      <button (click)="sendMessage()" [disabled]="sending || !chatMessage.trim()"
+              style="padding:10px 18px;background:var(--crimson);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s"
+              [style.opacity]="sending || !chatMessage.trim() ? '0.45' : '1'">
+        Send
+      </button>
+    </div>
+  </div>
+
+</div>

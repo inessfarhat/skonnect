@@ -1,0 +1,244 @@
+<div class="page-banner">
+  <div>
+    <div class="page-banner-title">Activities</div>
+    <div class="page-banner-sub">Scout activity tracking · AI inspiration scoring · Unit monitoring</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="badge badge-green">● Live — port 8001</span>
+    <button (click)="downloadReport()"
+            style="padding:6px 14px;border:none;border-radius:8px;background:var(--crimson);color:#fff;font-size:12px;font-weight:600;cursor:pointer">
+      ↓ Report
+    </button>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="grid-4" style="margin-bottom:24px">
+  <div class="stat-card">
+    <div class="stat-label">Total</div>
+    <div class="stat-value">{{ loadingList ? '…' : activities.length }}</div>
+    <div class="stat-delta up">Activities loaded</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Completed</div>
+    <div class="stat-value">{{ loadingList ? '…' : completedCount }}</div>
+    <div class="stat-delta up">Finished</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active</div>
+    <div class="stat-value">{{ loadingList ? '…' : activeCount }}</div>
+    <div class="stat-delta up">In progress</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Avg Score</div>
+    <div class="stat-value">{{ loadingList ? '…' : avgScore }}</div>
+    <div class="stat-delta up">Participation</div>
+  </div>
+</div>
+
+<!-- Row 1: Activity list + AI Scorer -->
+<div class="grid-2" style="margin-bottom:20px">
+
+  <!-- Activity list -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="card-title" style="margin:0">Activity List</div>
+      <button (click)="loadActivities()"
+              style="font-size:11px;padding:4px 10px;border:1px solid var(--border);border-radius:6px;background:transparent;cursor:pointer;color:var(--text-mid)">
+        ↻ Refresh
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loadingList" style="padding:32px;text-align:center;color:var(--text-light)">
+      <div style="font-size:13px">Fetching from API…</div>
+      <div style="font-size:11px;margin-top:4px;color:var(--text-light)">GET /api/activities/activities</div>
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="!loadingList && listError"
+         style="padding:16px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px;margin-bottom:8px">
+      <div style="font-size:13px;font-weight:600;color:var(--crimson)">⚠ Backend unreachable</div>
+      <div style="font-size:12px;color:var(--text-mid);margin-top:4px">{{ listError }}</div>
+      <div style="font-size:11px;color:var(--text-light);margin-top:6px">
+        Make sure the Activities microservice is running on port 8001.
+      </div>
+    </div>
+
+    <!-- Empty -->
+    <div *ngIf="!loadingList && !listError && activities.length === 0"
+         style="padding:24px;text-align:center;color:var(--text-light);font-size:13px">
+      No activities returned from the API.
+    </div>
+
+    <!-- Table -->
+    <div *ngIf="!loadingList && !listError && activities.length > 0" style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border)">
+            <th style="text-align:left;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Activity</th>
+            <th style="text-align:left;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Category</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Participants</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Status</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Risk</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of activities" style="border-bottom:1px solid var(--border)">
+            <td style="padding:8px 6px;color:var(--text-dark);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ a.name }}</td>
+            <td style="padding:8px 6px;color:var(--text-mid)">{{ a.category }}</td>
+            <td style="padding:8px 6px;text-align:center;color:var(--text-dark);font-weight:600">{{ a.participantCount }}</td>
+            <td style="padding:8px 6px;text-align:center">
+              <span class="badge" [ngClass]="statusBadge(a.status)">{{ a.status }}</span>
+            </td>
+            <td style="padding:8px 6px;text-align:center">
+              <span class="badge" [ngClass]="riskBadge(a.risk_level)">{{ a.risk_level }}</span>
+            </td>
+            <td style="padding:8px 6px;text-align:center;font-weight:700"
+                [style.color]="scoreColor(a.participation_score)">
+              {{ (a.participation_score * 100).toFixed(0) }}%
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- AI Scorer -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:4px">AI Category Scorer</div>
+    <p style="font-size:12px;color:var(--text-light);margin-bottom:16px">
+      Select a category (or type a custom activity name) — the ML model scores its
+      <strong>inspiration</strong>, <strong>novelty</strong> and assigns a <strong>cluster</strong>.
+    </p>
+
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:6px">
+        Category
+      </label>
+      <select [(ngModel)]="selectedCategory"
+              style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none">
+        <option value="">— Select a category —</option>
+        <option *ngFor="let c of CATEGORIES" [value]="c">{{ c }}</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:6px">
+        Or type a custom activity name
+      </label>
+      <input [(ngModel)]="customText"
+             placeholder="e.g. Nettoyage plage Hammamet"
+             style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none;box-sizing:border-box"/>
+    </div>
+
+    <button (click)="scoreCategory()"
+            [disabled]="predicting || (!selectedCategory && !customText.trim())"
+            style="width:100%;padding:10px;background:var(--crimson);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s"
+            [style.opacity]="predicting || (!selectedCategory && !customText.trim()) ? '0.45' : '1'">
+      {{ predicting ? 'Scoring…' : 'Score with AI' }}
+    </button>
+
+    <!-- Prediction error -->
+    <div *ngIf="predError"
+         style="margin-top:12px;padding:12px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px">
+      <div style="font-size:12px;font-weight:600;color:var(--crimson)">⚠ Prediction failed</div>
+      <div style="font-size:11px;color:var(--text-mid);margin-top:4px">{{ predError }}</div>
+    </div>
+
+    <!-- Result -->
+    <div *ngIf="prediction && !predError"
+         style="margin-top:16px;padding:16px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px">
+
+      <div style="font-size:12px;font-weight:700;color:var(--text-dark);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+        "{{ prediction.activity }}"
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div style="text-align:center;padding:12px;background:var(--surface);border-radius:8px;border:1px solid var(--border)">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:4px">Inspiration</div>
+          <div style="font-size:26px;font-weight:800;line-height:1"
+               [style.color]="scoreColor(prediction.inspiration_score)">
+            {{ (prediction.inspiration_score * 100).toFixed(0) }}<span style="font-size:14px">%</span>
+          </div>
+        </div>
+        <div style="text-align:center;padding:12px;background:var(--surface);border-radius:8px;border:1px solid var(--border)">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:4px">Novelty</div>
+          <div style="font-size:26px;font-weight:800;line-height:1"
+               [style.color]="scoreColor(prediction.novelty_score)">
+            {{ (prediction.novelty_score * 100).toFixed(0) }}<span style="font-size:14px">%</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px;font-size:12px">
+        <span style="color:var(--text-light)">Recommendation: </span>
+        <span style="color:var(--text-dark);font-weight:600">{{ prediction.recommendation }}</span>
+      </div>
+      <div style="margin-bottom:8px;font-size:12px">
+        <span style="color:var(--text-light)">Cluster: </span>
+        <span style="color:var(--text-dark);font-weight:600">{{ prediction.cluster_label }}</span>
+      </div>
+      <div style="font-size:12px">
+        <span style="color:var(--text-light)">TN Similarity: </span>
+        <span style="color:var(--text-dark);font-weight:600">{{ (prediction.similarity_max_tn * 100).toFixed(1) }}%</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Row 2: Unit Monitoring -->
+<div class="card">
+  <div class="card-title" style="margin-bottom:4px">Unit Activity Monitoring</div>
+  <p style="font-size:12px;color:var(--text-light);margin-bottom:16px">
+    Enter monthly activity counts for a unit — the model detects anomalies, inactive periods and surges.
+  </p>
+
+  <div style="display:grid;grid-template-columns:1fr 2fr auto;gap:12px;align-items:end;margin-bottom:16px">
+    <div>
+      <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:6px">Unit Name</label>
+      <input [(ngModel)]="monitoringUnit"
+             style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none;box-sizing:border-box"/>
+    </div>
+    <div>
+      <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:6px">Monthly Counts (comma-separated, min 3)</label>
+      <input [(ngModel)]="monthlyCounts" placeholder="8,12,10,6,14,9"
+             style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none;box-sizing:border-box"/>
+    </div>
+    <button (click)="runMonitoring()" [disabled]="monitoring_loading"
+            style="padding:9px 20px;background:var(--crimson);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap"
+            [style.opacity]="monitoring_loading ? '0.45' : '1'">
+      {{ monitoring_loading ? 'Running…' : 'Run Monitor' }}
+    </button>
+  </div>
+
+  <div *ngIf="monitoringError"
+       style="padding:12px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px;margin-bottom:12px">
+    <div style="font-size:12px;font-weight:600;color:var(--crimson)">⚠ {{ monitoringError }}</div>
+  </div>
+
+  <div *ngIf="monitoring" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+    <div style="padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:6px">Risk Score</div>
+      <div style="font-size:24px;font-weight:800;color:var(--text-dark)">{{ monitoring.risk_score }}</div>
+      <span class="badge" [ngClass]="riskLevelBadge(monitoring.risk_level)" style="margin-top:6px">{{ monitoring.risk_level }}</span>
+    </div>
+    <div style="padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:6px">Anomalies</div>
+      <div style="font-size:24px;font-weight:800;color:var(--text-dark)">{{ monitoring.n_anomalies }}</div>
+      <div style="font-size:11px;color:var(--text-light);margin-top:4px">detected</div>
+    </div>
+    <div style="padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:6px">Inactive Months</div>
+      <div style="font-size:24px;font-weight:800;color:var(--text-dark)">{{ monitoring.n_inactive_months }}</div>
+      <div style="font-size:11px;color:var(--text-light);margin-top:4px">z &lt; -1.5</div>
+    </div>
+    <div style="padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:6px">Last 3m Avg</div>
+      <div style="font-size:24px;font-weight:800;color:var(--text-dark)">{{ monitoring.last_3m_average }}</div>
+      <div style="font-size:11px;color:var(--text-light);margin-top:4px">activities/month</div>
+    </div>
+  </div>
+</div>

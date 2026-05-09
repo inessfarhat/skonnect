@@ -1,0 +1,44 @@
+{
+  "/api/activities": {
+    "target": "http://localhost:8001",
+    "secure": false,
+    "pathRewrite": { "^/api/activities": "" },
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/api/environment": {
+    "target": "http://localhost:8002",
+    "secure": false,
+    "pathRewrite": { "^/api/environment": "" },
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/api/fidelisation": {
+    "target": "http://localhost:8003",
+    "secure": false,
+    "pathRewrite": { "^/api/fidelisation": "" },
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/api/sponsoring": {
+    "target": "http://localhost:8004",
+    "secure": false,
+    "pathRewrite": { "^/api/sponsoring": "" },
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/api/budget": {
+    "target": "http://localhost:8005",
+    "secure": false,
+    "pathRewrite": { "^/api/budget": "" },
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/api/emergency": {
+    "target": "http://localhost:8006",
+    "secure": false,
+    "pathRewrite": { "^/api/emergency": "" },
+    "changeOrigin": true,
+    "logLevel": "warn"
+  }
+}

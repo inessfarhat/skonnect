@@ -1,0 +1,146 @@
+<div class="page-banner">
+  <div>
+    <div class="page-banner-title">Dashboard</div>
+    <div class="page-banner-sub">Grumbalia Scout Group · live data · last refresh {{ lastRefresh }}</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="badge" [ngClass]="errorCount > 0 ? 'badge-red' : 'badge-green'">
+      ● {{ onlineCount }}/6 online
+    </span>
+    <button (click)="loadAll()"
+            style="padding:6px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;font-weight:600;cursor:pointer;color:var(--text-mid)">
+      ↻ Refresh
+    </button>
+    <button (click)="downloadReport()"
+            style="padding:6px 14px;border:none;border-radius:8px;background:var(--crimson);color:#fff;font-size:12px;font-weight:600;cursor:pointer">
+      ↓ Report
+    </button>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="grid-4" style="margin-bottom:24px">
+  <div *ngFor="let kpi of kpis" class="stat-card">
+    <div class="stat-label">{{ kpi.label }}</div>
+    <div class="stat-value" [style.color]="kpi.error ? 'var(--crimson)' : 'var(--text-dark)'">{{ kpi.value }}</div>
+    <div class="stat-delta" [ngClass]="kpi.error ? 'down' : kpi.trend">{{ kpi.delta }}</div>
+  </div>
+</div>
+
+<!-- Insight row -->
+<div class="grid-3" style="margin-bottom:24px">
+
+  <!-- Budget mini -->
+  <div class="card" *ngIf="budgetData">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="card-title" style="margin:0">Budget Utilization</div>
+      <span class="badge" [ngClass]="spentPct > 80 ? 'badge-red' : spentPct > 60 ? 'badge-amber' : 'badge-green'">
+        {{ spentPct }}%
+      </span>
+    </div>
+    <div style="height:8px;background:var(--light-gray);border-radius:4px;overflow:hidden;margin-bottom:8px">
+      <div [style.width.%]="spentPct" [style.background]="barColor(spentPct)"
+           style="height:100%;border-radius:4px;transition:width .6s"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-light)">
+      <span>Spent: {{ budgetData.totalSpent | number:'1.0-0' }} TND</span>
+      <span>Total: {{ budgetData.totalBudget | number:'1.0-0' }} TND</span>
+    </div>
+  </div>
+
+  <!-- Members mini -->
+  <div class="card" *ngIf="memberData">
+    <div class="card-title" style="margin-bottom:12px">Member Health</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div *ngFor="let entry of memberData.labelDistribution | keyvalue"
+           style="padding:8px;border-radius:8px;border:1px solid var(--border);text-align:center">
+        <div style="font-size:18px;font-weight:800;color:var(--text-dark)">{{ entry.value }}</div>
+        <div style="font-size:10px;color:var(--text-light);margin-top:2px">{{ entry.key }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerts mini -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:12px">Quick Stats</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--surface-2);border-radius:8px">
+        <span style="font-size:12px;color:var(--text-mid)">At-risk scouts</span>
+        <span style="font-size:14px;font-weight:700;color:var(--crimson)">{{ criticalMembers }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--surface-2);border-radius:8px">
+        <span style="font-size:12px;color:var(--text-mid)">Activities loaded</span>
+        <span style="font-size:14px;font-weight:700;color:var(--text-dark)">{{ activityData.length }}</span>
+      </div>
+      <div *ngIf="envData" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--surface-2);border-radius:8px">
+        <span style="font-size:12px;color:var(--text-mid)">Pollution zones</span>
+        <span style="font-size:14px;font-weight:700;color:var(--text-dark)">{{ envData.totalZones ?? '—' }}</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Service health -->
+<div class="card" style="margin-bottom:24px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div class="card-title" style="margin:0">Backend Services</div>
+    <div style="font-size:12px;color:var(--text-light)">
+      <span style="color:var(--green-mid);font-weight:700">{{ onlineCount }} online</span>
+      <span *ngIf="errorCount > 0"> · <span style="color:var(--crimson);font-weight:700">{{ errorCount }} error</span></span>
+    </div>
+  </div>
+  <div class="grid-3">
+    <div *ngFor="let svc of services"
+         [style.background]="statusBg(svc.status)"
+         style="padding:14px;border:1px solid var(--border);border-radius:10px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0"
+             [style.background]="statusColor(svc.status)"></div>
+        <div style="font-size:13px;font-weight:700;color:var(--text-dark)">{{ svc.name }}</div>
+        <div style="margin-left:auto;font-size:11px;color:var(--text-light)">:{{ svc.port }}</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-mid)">{{ svc.endpoint }}</div>
+      <div *ngIf="svc.detail" style="font-size:11px;margin-top:4px"
+           [style.color]="svc.status === 'error' ? 'var(--crimson)' : 'var(--green-dark)'">
+        {{ svc.status === 'error' ? '⚠ ' : '✓ ' }}{{ svc.detail | slice:0:55 }}
+      </div>
+      <div *ngIf="svc.status === 'checking'"
+           style="font-size:11px;margin-top:4px;color:var(--amber)">⏳ Checking…</div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick nav -->
+<div class="grid-3">
+  <div class="card quick-card" routerLink="/activities">
+    <span class="badge badge-green" style="margin-bottom:10px">Activities · :8001</span>
+    <div class="quick-title">Activity Scoring</div>
+    <div class="quick-sub">AI inspiration & novelty · unit monitoring</div>
+  </div>
+  <div class="card quick-card" routerLink="/budget">
+    <span class="badge badge-amber" style="margin-bottom:10px">Budget · :8005</span>
+    <div class="quick-title">Budget & Finance</div>
+    <div class="quick-sub">SARIMA forecast · weak signal detection</div>
+  </div>
+  <div class="card quick-card" routerLink="/members">
+    <span class="badge badge-blue" style="margin-bottom:10px">Fidelisation · :8003</span>
+    <div class="quick-title">Members & Loyalty</div>
+    <div class="quick-sub">Churn prediction · segmentation</div>
+  </div>
+  <div class="card quick-card" routerLink="/emergency/onsite">
+    <span class="badge badge-red" style="margin-bottom:10px">Emergency · :8006</span>
+    <div class="quick-title">Safety Monitor</div>
+    <div class="quick-sub">XGBoost urgency · NLP chatbot</div>
+  </div>
+  <div class="card quick-card" routerLink="/environmental">
+    <span class="badge badge-green" style="margin-bottom:10px">Environment · :8002</span>
+    <div class="quick-title">Environmental</div>
+    <div class="quick-sub">Pollution zones · KMeans · SDGs</div>
+  </div>
+  <div class="card quick-card" routerLink="/sponsorship">
+    <span class="badge badge-amber" style="margin-bottom:10px">Sponsoring · :8004</span>
+    <div class="quick-title">Sponsorship</div>
+    <div class="quick-sub">SHAP ranking · MILP optimization</div>
+  </div>
+</div>

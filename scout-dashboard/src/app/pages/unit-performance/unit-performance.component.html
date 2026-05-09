@@ -1,0 +1,190 @@
+<div class="page-banner">
+  <div>
+    <div class="page-banner-title">Unit Performance</div>
+    <div class="page-banner-sub">Real data from CSV · per-unit scores · AI anomaly monitoring</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="badge badge-green">● Live — port 8003</span>
+    <button (click)="downloadReport()"
+            style="padding:6px 14px;border:none;border-radius:8px;background:var(--crimson);color:#fff;font-size:12px;font-weight:600;cursor:pointer">
+      ↓ Report
+    </button>
+  </div>
+</div>
+
+<!-- Loading -->
+<div *ngIf="loading" style="padding:48px;text-align:center;color:var(--text-light)">
+  <div style="font-size:14px">Loading unit data…</div>
+  <div style="font-size:11px;margin-top:4px">GET /api/fidelisation/data/units</div>
+</div>
+
+<!-- Error -->
+<div *ngIf="!loading && error"
+     style="padding:20px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:10px;margin-bottom:20px">
+  <div style="font-size:14px;font-weight:700;color:var(--crimson)">⚠ Fidelisation API unreachable (port 8003)</div>
+  <div style="font-size:13px;color:var(--text-mid);margin-top:6px">{{ error }}</div>
+</div>
+
+<ng-container *ngIf="!loading && !error">
+
+  <!-- KPIs -->
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card">
+      <div class="stat-label">Total Units</div>
+      <div class="stat-value">{{ units.length }}</div>
+      <div class="stat-delta up">Active units</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Members</div>
+      <div class="stat-value">{{ totalMembers }}</div>
+      <div class="stat-delta up">Across all units</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg Score</div>
+      <div class="stat-value" [style.color]="scoreColor(avgScore)">{{ avgScore }}</div>
+      <div class="stat-delta up">/ 100</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Critical Members</div>
+      <div class="stat-value" style="color:var(--crimson)">{{ totalCritique }}</div>
+      <div class="stat-delta down">Need attention</div>
+    </div>
+  </div>
+
+  <!-- Monitoring input -->
+  <div class="card" style="margin-bottom:24px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="card-title" style="margin:0">AI Activity Monitoring</div>
+      <div style="font-size:12px;color:var(--text-light)">Click a unit card below to run monitoring</div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:flex-end">
+      <div style="flex:1">
+        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:5px">
+          Monthly Activity Counts (comma-separated, min 3)
+        </label>
+        <input [(ngModel)]="monthlyCounts" placeholder="8,12,10,6,14,9"
+               style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none;box-sizing:border-box"/>
+      </div>
+    </div>
+    <div *ngIf="monitoringError"
+         style="margin-top:8px;font-size:12px;color:var(--crimson)">⚠ {{ monitoringError }}</div>
+  </div>
+
+  <!-- Unit cards -->
+  <div class="grid-3">
+    <div *ngFor="let unit of units"
+         class="card"
+         [style.border-color]="selectedUnit?.unit_id === unit.unit_id ? 'var(--crimson)' : 'var(--border)'"
+         [style.cursor]="'pointer'"
+         (click)="selectUnit(unit)">
+
+      <!-- Header -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div style="font-size:15px;font-weight:700;color:var(--text-dark)">Unité {{ unit.unit_id }}</div>
+        <span class="badge badge-gray">{{ unit.member_count }} members</span>
+      </div>
+
+      <!-- Score bar -->
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light)">Avg Score</span>
+          <span style="font-size:13px;font-weight:800" [style.color]="scoreColor(unit.avg_score)">{{ unit.avg_score }}</span>
+        </div>
+        <div style="height:7px;background:var(--light-gray);border-radius:4px;overflow:hidden">
+          <div [style.width.%]="unit.avg_score" [style.background]="scoreColor(unit.avg_score)"
+               style="height:100%;border-radius:4px;transition:width .5s"></div>
+        </div>
+      </div>
+
+      <!-- Stats grid -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+        <div style="padding:8px;background:var(--surface-2);border-radius:7px;border:1px solid var(--border)">
+          <div style="font-size:10px;color:var(--text-light);text-transform:uppercase;letter-spacing:.05em">Presence</div>
+          <div style="font-size:16px;font-weight:700;color:var(--text-dark)">{{ unit.avg_presence }}%</div>
+        </div>
+        <div style="padding:8px;background:var(--surface-2);border-radius:7px;border:1px solid var(--border)">
+          <div style="font-size:10px;color:var(--text-light);text-transform:uppercase;letter-spacing:.05em">Participation</div>
+          <div style="font-size:16px;font-weight:700;color:var(--text-dark)">{{ unit.avg_participation }}%</div>
+        </div>
+        <div style="padding:8px;background:#fdf0f0;border-radius:7px;border:1px solid #fca5a5">
+          <div style="font-size:10px;color:var(--crimson);text-transform:uppercase;letter-spacing:.05em">Critique</div>
+          <div style="font-size:16px;font-weight:700;color:var(--crimson)">{{ unit.critique_count }}</div>
+        </div>
+        <div style="padding:8px;background:#f0fdf4;border-radius:7px;border:1px solid #86efac">
+          <div style="font-size:10px;color:var(--green-dark);text-transform:uppercase;letter-spacing:.05em">Excellent</div>
+          <div style="font-size:16px;font-weight:700;color:var(--green-dark)">{{ unit.excellent_count }}</div>
+        </div>
+      </div>
+
+      <!-- Run monitoring button -->
+      <button (click)="runMonitoring(unit); $event.stopPropagation()"
+              [disabled]="unit.monitoringLoading"
+              style="width:100%;padding:8px;background:var(--crimson);border:none;border-radius:7px;color:#fff;font-size:12px;font-weight:600;cursor:pointer;transition:opacity .15s"
+              [style.opacity]="unit.monitoringLoading ? '0.5' : '1'">
+        {{ unit.monitoringLoading ? 'Analyzing…' : '▶ Run AI Monitor' }}
+      </button>
+
+      <!-- Monitoring result -->
+      <div *ngIf="unit.monitoring" style="margin-top:12px;padding:12px;background:var(--surface-2);border-radius:8px;border:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:700;color:var(--text-dark)">AI Risk Analysis</span>
+          <span class="badge" [ngClass]="riskBadge(unit.monitoring.risk_level)">
+            {{ unit.monitoring.risk_level }}
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div style="font-size:11px;color:var(--text-mid)">Risk Score: <strong>{{ unit.monitoring.risk_score }}</strong></div>
+          <div style="font-size:11px;color:var(--text-mid)">Anomalies: <strong>{{ unit.monitoring.n_anomalies }}</strong></div>
+          <div style="font-size:11px;color:var(--text-mid)">Inactive months: <strong>{{ unit.monitoring.n_inactive_months }}</strong></div>
+          <div style="font-size:11px;color:var(--text-mid)">Last 3m avg: <strong>{{ unit.monitoring.last_3m_average }}</strong></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Comparison table -->
+  <div class="card" style="margin-top:24px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="card-title" style="margin:0">Unit Comparison</div>
+      <button (click)="downloadReport()"
+              style="padding:6px 14px;border:1px solid var(--border);border-radius:7px;background:transparent;font-size:12px;font-weight:600;cursor:pointer;color:var(--text-mid)">
+        ↓ Export CSV
+      </button>
+    </div>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border)">
+            <th style="text-align:left;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Unit</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Members</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Avg Score</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Presence</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Participation</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Critique</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Excellent</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">AI Risk</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let u of units" style="border-bottom:1px solid var(--border)">
+            <td style="padding:9px 6px;font-weight:700;color:var(--text-dark)">Unité {{ u.unit_id }}</td>
+            <td style="padding:9px 6px;text-align:center;color:var(--text-mid)">{{ u.member_count }}</td>
+            <td style="padding:9px 6px;text-align:center;font-weight:700" [style.color]="scoreColor(u.avg_score)">{{ u.avg_score }}</td>
+            <td style="padding:9px 6px;text-align:center;color:var(--text-mid)">{{ u.avg_presence }}%</td>
+            <td style="padding:9px 6px;text-align:center;color:var(--text-mid)">{{ u.avg_participation }}%</td>
+            <td style="padding:9px 6px;text-align:center;font-weight:700;color:var(--crimson)">{{ u.critique_count }}</td>
+            <td style="padding:9px 6px;text-align:center;font-weight:700;color:var(--green-dark)">{{ u.excellent_count }}</td>
+            <td style="padding:9px 6px;text-align:center">
+              <span *ngIf="u.monitoring" class="badge" [ngClass]="riskBadge(u.monitoring.risk_level)">
+                {{ u.monitoring.risk_level }}
+              </span>
+              <span *ngIf="!u.monitoring" style="font-size:11px;color:var(--text-light)">—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</ng-container>

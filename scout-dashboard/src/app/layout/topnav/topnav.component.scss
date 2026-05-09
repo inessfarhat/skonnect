@@ -1,0 +1,54 @@
+.topnav {
+  height: var(--topnav-h);
+  background: rgba(247,246,244,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 90;
+
+  a {
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-mid);
+    padding: 6px 12px;
+    border-radius: 7px;
+    transition: all 0.15s;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--text-dark);
+      background: var(--light-gray);
+    }
+
+    &.active {
+      color: var(--crimson);
+      background: var(--crimson-pale);
+    }
+  }
+}
+
+.topnav-date {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-light);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  background: var(--light-gray);
+  padding: 5px 12px;
+  border-radius: 7px;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+}

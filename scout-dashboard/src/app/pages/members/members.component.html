@@ -1,0 +1,214 @@
+<div class="page-banner">
+  <div>
+    <div class="page-banner-title">Members & Loyalty</div>
+    <div class="page-banner-sub">Real data from model1_scores_real.csv · churn prediction · segmentation</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="badge badge-green">● Live — port 8003</span>
+    <button (click)="downloadReport()"
+            style="padding:6px 14px;border:none;border-radius:8px;background:var(--crimson);color:#fff;font-size:12px;font-weight:600;cursor:pointer">
+      ↓ Report
+    </button>
+  </div>
+</div>
+<div *ngIf="loading" style="padding:48px;text-align:center;color:var(--text-light)">
+  <div style="font-size:14px">Loading member data from CSV…</div>
+  <div style="font-size:11px;margin-top:4px;color:var(--text-light)">GET /api/fidelisation/data</div>
+</div>
+
+<!-- Error -->
+<div *ngIf="!loading && error"
+     style="padding:20px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:10px;margin-bottom:20px">
+  <div style="font-size:14px;font-weight:700;color:var(--crimson)">⚠ Fidelisation API unreachable (port 8003)</div>
+  <div style="font-size:13px;color:var(--text-mid);margin-top:6px">{{ error }}</div>
+  <div style="font-size:12px;color:var(--text-light);margin-top:8px">
+    Run: <code>docker compose up api-fidelisation</code>
+  </div>
+</div>
+
+<ng-container *ngIf="!loading && !error && data">
+
+  <!-- KPIs from real CSV data -->
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card">
+      <div class="stat-label">Total Members</div>
+      <div class="stat-value">{{ data.totalMembers }}</div>
+      <div class="stat-delta up">From CSV</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg Global Score</div>
+      <div class="stat-value" [style.color]="scoreColor(data.loyaltyScore)">{{ data.loyaltyScore }}</div>
+      <div class="stat-delta up">/ 100</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Critique</div>
+      <div class="stat-value" style="color:var(--crimson)">{{ criticalCount }}</div>
+      <div class="stat-delta down">At-risk scouts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg Churn Risk</div>
+      <div class="stat-value" [style.color]="churnColor(data.averageChurnProbability)">
+        {{ (data.averageChurnProbability * 100).toFixed(0) }}%
+      </div>
+      <div class="stat-delta" [ngClass]="data.averageChurnProbability > 0.5 ? 'down' : 'up'">
+        ML prediction
+      </div>
+    </div>
+  </div>
+
+  <!-- Score label distribution -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title" style="margin-bottom:12px">Score Distribution (latest season per member)</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div *ngFor="let entry of data.labelDistribution | keyvalue"
+           style="padding:10px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);text-align:center;min-width:100px">
+        <div style="font-size:22px;font-weight:800;color:var(--text-dark)">{{ entry.value }}</div>
+        <span class="badge" [ngClass]="labelBadge(entry.key)" style="margin-top:4px">{{ entry.key }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Season trend -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title" style="margin-bottom:16px">Average Score by Season</div>
+    <div style="display:flex;gap:16px;align-items:flex-end;height:80px">
+      <div *ngFor="let t of data.trend" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+        <div style="font-size:11px;font-weight:700;color:var(--text-mid)">{{ t.score }}</div>
+        <div [style.height.px]="t.score * 0.7"
+             [style.background]="scoreColor(t.score)"
+             style="width:100%;border-radius:3px 3px 0 0;min-height:4px;max-height:70px;opacity:0.8"></div>
+        <div style="font-size:9px;color:var(--text-light);text-align:center;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.period }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Season selector + table -->
+  <div class="card" style="margin-bottom:20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+      <div class="card-title" style="margin:0">Members by Season</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select [(ngModel)]="selectedSeason" (change)="loadSeason()"
+                style="padding:7px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none">
+          <option *ngFor="let s of seasons" [value]="s">{{ s }}</option>
+        </select>
+        <button (click)="loadSeason()" [disabled]="seasonLoading"
+                style="padding:7px 14px;background:var(--crimson);border:none;border-radius:7px;color:#fff;font-size:12px;font-weight:600;cursor:pointer"
+                [style.opacity]="seasonLoading ? '0.5' : '1'">
+          {{ seasonLoading ? 'Loading…' : 'Load' }}
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="seasonError"
+         style="padding:12px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px;margin-bottom:12px">
+      <div style="font-size:12px;font-weight:600;color:var(--crimson)">⚠ {{ seasonError }}</div>
+    </div>
+
+    <div *ngIf="seasonLoading" style="padding:24px;text-align:center;color:var(--text-light);font-size:13px">
+      Loading season data…
+    </div>
+
+    <div *ngIf="!seasonLoading && seasonData.length > 0" style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border)">
+            <th style="text-align:left;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Name</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Unit</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Score</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Label</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Presence</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Participation</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Churn Risk</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Segment</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of seasonData" style="border-bottom:1px solid var(--border)">
+            <td style="padding:8px 6px;color:var(--text-dark);font-weight:600">{{ m.name }}</td>
+            <td style="padding:8px 6px;text-align:center;color:var(--text-mid)">{{ m.unit_id }}</td>
+            <td style="padding:8px 6px;text-align:center;font-weight:700" [style.color]="scoreColor(m.global_score)">
+              {{ m.global_score }}
+            </td>
+            <td style="padding:8px 6px;text-align:center">
+              <span class="badge" [ngClass]="labelBadge(m.score_label)">{{ m.score_label }}</span>
+            </td>
+            <td style="padding:8px 6px;text-align:center;color:var(--text-mid)">{{ m.presence_score }}%</td>
+            <td style="padding:8px 6px;text-align:center;color:var(--text-mid)">{{ m.participation_score }}%</td>
+            <td style="padding:8px 6px;text-align:center;font-weight:700" [style.color]="churnColor(m.churn_probability)">
+              {{ (m.churn_probability * 100).toFixed(0) }}%
+            </td>
+            <td style="padding:8px 6px;text-align:center">
+              <span style="font-size:11px;color:var(--text-mid)">{{ m.segment }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- All members (latest season) with filter -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+      <div class="card-title" style="margin:0">All Members — Latest Season</div>
+      <input [(ngModel)]="searchQuery" placeholder="Search by name…"
+             style="padding:7px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text-dark);background:var(--surface);outline:none;width:200px"/>
+    </div>
+
+    <!-- Filter tabs -->
+    <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap">
+      <button *ngFor="let f of filters"
+              (click)="filter = f"
+              [style.background]="filter === f ? 'var(--crimson)' : 'var(--surface)'"
+              [style.color]="filter === f ? '#fff' : 'var(--text-mid)'"
+              [style.border-color]="filter === f ? 'var(--crimson)' : 'var(--border)'"
+              style="padding:5px 12px;border:1px solid;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s">
+        {{ f }}
+      </button>
+    </div>
+
+    <div *ngIf="filteredMembers.length === 0"
+         style="padding:24px;text-align:center;color:var(--text-light);font-size:13px">
+      No members match this filter.
+    </div>
+
+    <div *ngIf="filteredMembers.length > 0" style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border)">
+            <th style="text-align:left;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Name</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Unit</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Score</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Label</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Churn Risk</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">ML Risk</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Segment</th>
+            <th style="text-align:center;padding:8px 6px;color:var(--text-light);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.05em">Seasons</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of filteredMembers" style="border-bottom:1px solid var(--border)">
+            <td style="padding:8px 6px;color:var(--text-dark);font-weight:600">{{ m.name }}</td>
+            <td style="padding:8px 6px;text-align:center;color:var(--text-mid)">{{ m.unit }}</td>
+            <td style="padding:8px 6px;text-align:center;font-weight:700" [style.color]="scoreColor(m.global_score)">
+              {{ m.global_score }}
+            </td>
+            <td style="padding:8px 6px;text-align:center">
+              <span class="badge" [ngClass]="labelBadge(m.score_label)">{{ m.score_label }}</span>
+            </td>
+            <td style="padding:8px 6px;text-align:center;font-weight:700" [style.color]="churnColor(m.churnProbability)">
+              {{ (m.churnProbability * 100).toFixed(0) }}%
+            </td>
+            <td style="padding:8px 6px;text-align:center">
+              <span class="badge" [ngClass]="riskBadge(m.risk_label)">{{ m.risk_label }}</span>
+            </td>
+            <td style="padding:8px 6px;text-align:center">
+              <span class="badge" [ngClass]="segmentBadge(m.segment)">{{ m.segment_label }}</span>
+            </td>
+            <td style="padding:8px 6px;text-align:center;color:var(--text-mid)">{{ m.n_saisons }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</ng-container>

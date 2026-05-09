@@ -1,0 +1,16 @@
+{
+  "trained_at": "2026-05-05T09:34:24.746272",
+  "dataset": "zones_enrichies.csv",
+  "best_model": "RandomForest",
+  "models": {
+    "random_forest": {
+      "accuracy": 100.0
+    },
+    "svm": {
+      "accuracy": 100.0
+    },
+    "kmeans": {
+      "silhouette": 0.4604
+    }
+  }
+}

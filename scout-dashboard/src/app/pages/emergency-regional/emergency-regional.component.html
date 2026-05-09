@@ -1,0 +1,26 @@
+<div class="page-banner">
+  <div>
+    <div class="page-banner-title">Regional Emergency</div>
+    <div class="page-banner-sub">Regional safety overview across all scout units</div>
+  </div>
+  <span class="badge badge-green">● Live</span>
+</div>
+
+<div class="grid-3">
+  <div *ngFor="let r of regions" class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="color:#e2e8f0;font-size:14px;font-weight:600">{{ r.name }}</div>
+      <span class="badge" [ngClass]="statusClass(r.status)">{{ r.status }}</span>
+    </div>
+    <div style="display:flex;gap:16px">
+      <div>
+        <div style="color:#94a3b8;font-size:11px">Units</div>
+        <div style="color:#e2e8f0;font-size:20px;font-weight:700">{{ r.units }}</div>
+      </div>
+      <div>
+        <div style="color:#94a3b8;font-size:11px">Alerts</div>
+        <div style="font-size:20px;font-weight:700" [style.color]="r.alerts > 0 ? '#ef4444' : '#22c55e'">{{ r.alerts }}</div>
+      </div>
+    </div>
+  </div>
+</div>

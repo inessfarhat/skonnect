@@ -1,0 +1,175 @@
+<div class="page-banner">
+  <div>
+    <div class="page-banner-title">Budget & Finance</div>
+    <div class="page-banner-sub">SARIMA forecasting · weak signal detection · budget utilization</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="badge badge-green">● Live — port 8005</span>
+    <button (click)="downloadReport()"
+            style="padding:6px 14px;border:none;border-radius:8px;background:var(--crimson);color:#fff;font-size:12px;font-weight:600;cursor:pointer">
+      ↓ Report
+    </button>
+  </div>
+</div>
+
+<div *ngIf="loading" style="padding:48px;text-align:center;color:var(--text-light)">
+  <div style="font-size:14px">Loading budget data…</div>
+  <div style="font-size:11px;margin-top:4px">GET /api/budget/summary · /line-items · /forecast</div>
+</div>
+
+<ng-container *ngIf="!loading">
+
+  <!-- KPIs -->
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card">
+      <div class="stat-label">Total Budget</div>
+      <ng-container *ngIf="summary; else errKpi">
+        <div class="stat-value" style="font-size:22px">{{ summary.totalBudget | number:'1.0-0' }}</div>
+        <div class="stat-delta up">TND — season</div>
+      </ng-container>
+      <ng-template #errKpi>
+        <div class="stat-value" style="font-size:16px;color:var(--crimson)">—</div>
+        <div style="font-size:11px;color:var(--crimson)">API error</div>
+      </ng-template>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Spent</div>
+      <ng-container *ngIf="summary">
+        <div class="stat-value" style="font-size:22px">{{ summary.totalSpent | number:'1.0-0' }}</div>
+        <div class="stat-delta" [ngClass]="spentPct > 80 ? 'down' : 'up'">{{ spentPct }}% used</div>
+      </ng-container>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Remaining</div>
+      <ng-container *ngIf="summary">
+        <div class="stat-value" style="font-size:22px">{{ summary.remaining | number:'1.0-0' }}</div>
+        <div class="stat-delta up">TND available</div>
+      </ng-container>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Forecast Model</div>
+      <ng-container *ngIf="summary">
+        <div class="stat-value" style="font-size:20px;text-transform:uppercase">{{ summary.best_model || 'SARIMA' }}</div>
+        <div class="stat-delta up">Best fit</div>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- Summary error -->
+  <div *ngIf="summaryError"
+       style="padding:14px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px;margin-bottom:20px">
+    <div style="font-size:13px;font-weight:600;color:var(--crimson)">⚠ Budget API unreachable</div>
+    <div style="font-size:12px;color:var(--text-mid);margin-top:4px">{{ summaryError }}</div>
+  </div>
+
+  <!-- Budget utilization bar -->
+  <div *ngIf="summary" class="card" style="margin-bottom:20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div style="font-size:13px;font-weight:700;color:var(--text-dark)">Budget Utilization</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text-mid)">{{ spentPct }}%</div>
+    </div>
+    <div style="height:10px;background:var(--light-gray);border-radius:5px;overflow:hidden">
+      <div [style.width.%]="spentPct"
+           [style.background]="barColor(spentPct)"
+           style="height:100%;border-radius:5px;transition:width .6s ease"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--text-light)">
+      <span>Spent: {{ summary.totalSpent | number:'1.0-0' }} TND</span>
+      <span>Total: {{ summary.totalBudget | number:'1.0-0' }} TND</span>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:20px">
+
+    <!-- Line Items -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">Budget Line Items</div>
+
+      <div *ngIf="lineItemsError"
+           style="padding:12px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px">
+        <div style="font-size:12px;font-weight:600;color:var(--crimson)">⚠ {{ lineItemsError }}</div>
+      </div>
+
+      <div *ngIf="!lineItemsError && lineItems.length === 0"
+           style="font-size:13px;color:var(--text-light);padding:16px 0">No line items returned.</div>
+
+      <div *ngFor="let item of lineItems" style="margin-bottom:18px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+          <span style="font-size:13px;font-weight:600;color:var(--text-dark)">{{ item.name }}</span>
+          <span style="font-size:12px;color:var(--text-mid)">{{ item.spent | number:'1.0-0' }} / {{ item.allocated | number:'1.0-0' }} TND</span>
+        </div>
+        <div style="height:7px;background:var(--light-gray);border-radius:4px;overflow:hidden">
+          <div [style.width.%]="itemPct(item)"
+               [style.background]="barColor(itemPct(item))"
+               style="height:100%;border-radius:4px;transition:width .5s ease"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:3px">
+          <span style="font-size:11px;color:var(--text-light)">{{ itemPct(item) }}% used</span>
+          <span style="font-size:11px;color:var(--text-light)">{{ item.remaining | number:'1.0-0' }} TND left</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SARIMA Forecast -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:4px">SARIMA Forecast</div>
+      <div style="font-size:12px;color:var(--text-light);margin-bottom:16px">POST /api/budget/forecast/predict</div>
+
+      <div *ngIf="forecastResponseError"
+           style="padding:12px;background:#fdf0f0;border:1px solid #fca5a5;border-radius:8px;margin-bottom:12px">
+        <div style="font-size:12px;font-weight:600;color:var(--crimson)">⚠ Forecast API error</div>
+        <div style="font-size:11px;color:var(--text-mid);margin-top:4px">{{ forecastResponseError }}</div>
+      </div>
+
+      <div *ngIf="forecastResponse">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+          <div style="padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:4px">Season Forecast</div>
+            <div style="font-size:20px;font-weight:800;color:var(--text-dark)">{{ forecastResponse.forecast_season_budget_tnd | number:'1.0-0' }}</div>
+            <div style="font-size:11px;color:var(--text-light)">TND</div>
+          </div>
+          <div style="padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:4px">Avg / Quarter</div>
+            <div style="font-size:20px;font-weight:800;color:var(--text-dark)">{{ forecastResponse.average_per_quarter_tnd | number:'1.0-0' }}</div>
+            <div style="font-size:11px;color:var(--text-light)">TND</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-bottom:14px">
+          <span class="badge" [ngClass]="trendBadge(forecastResponse.trend)">{{ forecastResponse.trend }}</span>
+          <span class="badge" [ngClass]="riskBadge(forecastResponse.risk_level)">{{ forecastResponse.risk_level }} RISK</span>
+        </div>
+
+        <div style="padding:12px;background:var(--surface-2);border-left:3px solid var(--crimson);border-radius:0 8px 8px 0;margin-bottom:14px">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-light);margin-bottom:3px">Decision</div>
+          <div style="font-size:13px;font-weight:600;color:var(--text-dark)">{{ forecastResponse.decision }}</div>
+          <div style="font-size:12px;color:var(--text-mid);margin-top:3px">{{ forecastResponse.message }}</div>
+        </div>
+
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:8px">Quarterly Breakdown</div>
+        <div *ngFor="let q of forecastResponse.quarterly_forecast"
+             style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:13px;color:var(--text-mid)">{{ q.quarter }}</span>
+          <span style="font-size:13px;font-weight:700;color:var(--text-dark)">{{ q.budget_tnd | number:'1.0-0' }} TND</span>
+        </div>
+      </div>
+
+      <!-- Monthly actual vs forecast -->
+      <div *ngIf="forecast.length && !forecastError" style="margin-top:20px">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:10px">Monthly Actual vs Forecast</div>
+        <div *ngFor="let f of forecast" style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-mid);margin-bottom:3px">
+            <span>{{ f.period }}</span>
+            <span>{{ f.actual | number:'1.0-0' }} / {{ f.forecasted | number:'1.0-0' }} TND</span>
+          </div>
+          <div style="height:5px;background:var(--light-gray);border-radius:3px;overflow:hidden">
+            <div [style.width.%]="f.forecasted > 0 ? (f.actual / f.forecasted * 100) : 0"
+                 style="height:100%;background:var(--blue);border-radius:3px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</ng-container>

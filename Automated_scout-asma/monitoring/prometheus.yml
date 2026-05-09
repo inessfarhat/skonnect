@@ -1,0 +1,43 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+rule_files:
+  - alert_rules.yml
+
+scrape_configs:
+  - job_name: api-activities
+    static_configs:
+      - targets:
+          - api-activities:8000
+
+  - job_name: api-budget
+    static_configs:
+      - targets:
+          - api-budget:8000
+
+  - job_name: api-emergency
+    static_configs:
+      - targets:
+          - api-emergency:8000
+
+  - job_name: api-environment
+    static_configs:
+      - targets:
+          - api-environment:8000
+
+  - job_name: api-fidelisation
+    static_configs:
+      - targets:
+          - api-fidelisation:8000
+
+  - job_name: api-sponsoring
+    static_configs:
+      - targets:
+          - api-sponsoring:8000

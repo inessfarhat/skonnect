@@ -1,0 +1,89 @@
+<div class="page-banner">
+  <div>
+    <div class="page-banner-title">Scout Profile</div>
+    <div class="page-banner-sub">Individual churn prediction &amp; segment analysis</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title">Scout Data Input</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+
+      <div>
+        <label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Presence Score (0-1)</label>
+        <input type="number" [(ngModel)]="scout.presence_score" step="0.01" min="0" max="1"
+               style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;box-sizing:border-box"/>
+      </div>
+
+      <div>
+        <label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Participation Score (0-1)</label>
+        <input type="number" [(ngModel)]="scout.participation_score" step="0.01" min="0" max="1"
+               style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;box-sizing:border-box"/>
+      </div>
+
+      <div>
+        <label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Discipline Score (0-1)</label>
+        <input type="number" [(ngModel)]="scout.discipline_score" step="0.01" min="0" max="1"
+               style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;box-sizing:border-box"/>
+      </div>
+
+      <div>
+        <label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Categories Visited</label>
+        <input type="number" [(ngModel)]="scout.categories_visited" min="0"
+               style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;box-sizing:border-box"/>
+      </div>
+
+      <div>
+        <label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Nb Accidents</label>
+        <input type="number" [(ngModel)]="scout.nb_accidents" min="0"
+               style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;box-sizing:border-box"/>
+      </div>
+
+      <div>
+        <label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Scout Level (1-5)</label>
+        <input type="number" [(ngModel)]="scout.scout_level_num" min="1" max="5"
+               style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;box-sizing:border-box"/>
+      </div>
+
+      <div>
+        <label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Seasons Active</label>
+        <input type="number" [(ngModel)]="scout.n_saisons" min="0"
+               style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;box-sizing:border-box"/>
+      </div>
+
+    </div>
+
+    <button (click)="predict()" [disabled]="predicting"
+            style="width:100%;padding:10px;background:#3b82f6;border:none;border-radius:6px;color:#fff;font-size:13px;cursor:pointer"
+            [style.opacity]="predicting ? '0.5' : '1'">
+      {{ predicting ? 'Analyzing…' : 'Predict Churn & Segment' }}
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Prediction Result</div>
+    <div *ngIf="!prediction" style="color:#64748b;font-size:13px;padding:16px 0">
+      Submit scout data to see predictions.
+    </div>
+    <div *ngIf="prediction">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div style="padding:16px;background:#1e293b;border-radius:8px">
+          <div style="color:#94a3b8;font-size:11px">Churn Probability</div>
+          <div style="font-size:28px;font-weight:700" [style.color]="churnColor(prediction.churn_probability)">
+            {{ (prediction.churn_probability * 100).toFixed(0) }}%
+          </div>
+          <div style="color:#94a3b8;font-size:12px">{{ prediction.churn_label }}</div>
+        </div>
+        <div style="padding:16px;background:#1e293b;border-radius:8px">
+          <div style="color:#94a3b8;font-size:11px">Segment</div>
+          <div style="font-size:20px;font-weight:700;color:#e2e8f0;text-transform:capitalize">{{ prediction.segment }}</div>
+        </div>
+      </div>
+      <div style="padding:12px;background:#1e293b;border-radius:8px">
+        <div style="color:#94a3b8;font-size:11px;margin-bottom:4px">Recommendation</div>
+        <div style="color:#e2e8f0;font-size:13px">{{ prediction.recommendation }}</div>
+      </div>
+    </div>
+  </div>
+</div>
